@@ -1,10 +1,10 @@
 # 哥特王朝 1 / 2 经典版 · Nintendo Switch 简体中文汉化移植总结
 
 > 我给自己留的一份施工记录：把哥特王朝 1、2 的 Switch 版改成简体中文，这一路做了什么、为什么这么做、哪里差点翻车。
-> 状态：**两款游戏都已实机验证可用** —— 对话、主菜单、状态页、书籍页、字幕、体感设置页全部正常。
+> 状态：**G1 已定版可用；G2 为尝鲜版** —— 对话、主菜单、状态页、书籍页、字幕、体感设置页均已实机验证，但 **G2 仍有在部分位置卡死的可能，适合尝鲜**，建议勤备份存档。
 > 交付日期：2026-10-28 ｜ 文档整理：2026-10-30
 > 写给谁：先写给我自己 —— 半年后忘了当初为什么这么改时，能查回来；也写给想做同类移植的人。
-> 只想玩、不想看技术细节：**[文末有下载](#礼得清赞赏与下载)**（Gothic 1 汉化 MOD，G2 稍后）。
+> 只想玩、不想看技术细节：**[文末有下载](#礼得清赞赏与下载)**（Gothic 1 / Gothic 2 汉化 MOD，G2 为尝鲜版）。
 
 **TL;DR（英文摘要）**
 We localized two Nintendo Switch ports of *Gothic* (a 2001-era engine, `_work/DATA` script assets, ZenKit-compatible `.DAT`/`.VDF` containers) into Simplified Chinese. The engine's `zCFont` hard-codes **256 glyphs indexed by a single byte**, which structurally cannot hold Chinese, so we binary-patched the game code itself: **121 patch sites in Gothic 1 (ARM32/A32)** and a separate patch set for **Gothic 2 v1.0.3 (AArch64)** — glyph indices widened to 16 bits, all inlined text-measurement loops rewritten to match, plus a custom 16-bit-LE text encoding that keeps ASCII mixed in at 8 bits. Fonts, script containers and cutscene subtitles were rebuilt byte-in-place (the `.VDF` container format refuses any restructuring). Both titles ship as a LayeredFS MOD *and* as a standalone slimmed NSP (Gothic 1: 3.34 GB → 1.51 GB, −55%; Gothic 2: ~11 GB → 4.25 GB, −58%).
@@ -489,6 +489,7 @@ G1（①–⑳）与 G2（㉑–㉕）。**别再重新调研这些，直接采�
 3. G2 主菜单缺「手柄布局」一行 —— PC 中文源里没有该菜单项的定义，无源可译。
 4. A/C 组为塞进图集裁掉了 132 个低频字（遇到生僻字会显示 filler）。
 5. 精简 NSP 的**冒烟测试是在模拟器上做的**（容器层全 GOOD + 内容与实机验证树逐字节一致），没有每台实机都跑一遍。
+6. **G2 仍可能在部分位置卡死**（触发位置尚未完全定位），因此以「尝鲜版」发布；建议勤备份存档，遇到卡死请反馈具体位置、机型/系统版本与游戏版本号。
 
 ---
 
@@ -531,7 +532,7 @@ G1（①–⑳）与 G2（㉑–㉕）。**别再重新调研这些，直接采�
 - 脚本里大量写死了本地绝对路径；公开发布前要么改成配置项，要么明确标注"路径需自行修改"。
 - 若仓库根目录名带空格（我这个仓库就是 `Gothic Backup`），所有示例命令里的路径**必须整体加引号** —— 文档里的命令同样会被复制执行。
 - 存档目录、Ryujinx 数据目录、日志路径不要出现在示例里，避免暴露用户名。
-- **Release 里的 G1 MOD 包同属"不能公开"的范畴**：它含重打后的 `exefs/main`、重建的 `GOTHIC.DAT` / `MENU.DAT` / `OU.BIN` 和改过的 VDF。仓库要转公开之前，先把该 Release 删掉或转成草稿。
+- **Release 里的 G1 / G2 MOD 包同属"不能公开"的范畴**：它们含重打后的 `exefs/main`、重建的 `GOTHIC.DAT` / `MENU.DAT` / `OU.BIN` 和改过的 VDF。仓库要转公开之前，先把这些 Release 删掉或转成草稿。
 - 文末的两张收款码是**个人收款码**，公开即任何人可扫；仓库设成公开之前，请再确认一次自己接受这一点（它们会永久留在提交历史里，删文件也删不掉）。二维码本身不含密钥。
 
 ---
@@ -567,7 +568,7 @@ MOD 逐文件（相对 `atmosphere/contents/01009b201a95e000/`，md5 取前 12 �
 | 产物 | 大小 | md5 |
 | --- | --- | --- |
 | `gothic2_zh_slim_0100AB001A960000_20261028_v2.nsp` | 4,246,684,944 B | `8dfba68cd16f14c3622822343bc8a946` |
-| `gothic2_zh_mod_zh_en_20261028.zip`（11 文件 / 解压约 386 MB） | 98,449,541 B | `c930c372a62d225a98273a15440e84b0` |
+| [`gothic2_zh_mod_zh_en_20261028.zip`](https://github.com/007twenty/gothic-switch-zh/releases/download/g2-20261028/gothic2_zh_mod_zh_en_20261028.zip)（11 个游戏文件 + 使用方法.txt / 解压约 386 MB · 尝鲜版） | 98,450,468 B | `b002973e7ba66e9f4aa4b20564f1ef99` |
 
 MOD 逐文件（相对 `atmosphere/contents/0100ab001a960000/`）：
 
@@ -584,6 +585,8 @@ MOD 逐文件（相对 `atmosphere/contents/0100ab001a960000/`）：
 | `…/SCRIPTS_DE/_COMPILED/GOTHIC.DAT` | 6,948,108 | `a67439c85a12` |
 | `…/SCRIPTS_DE/_COMPILED/MENU.DAT` | 150,845 | `2a6067a46420` |
 | `…/SCRIPTS_DE/CONTENT/CUTSCENE/OU.BIN` | 7,266,798 | `bca5488e7e84` |
+
+> 注：发布包相比上表多出 `使用方法.txt`，故 zip 整体大小/md5 与早前记录的 98,449,541 B / `c930c372…` 略有差异；11 个游戏文件的 md5 与上表逐项一致。SHA256：`0c3f9b94b48f78a6559c465409ba0f8a33cedace3b700da3abbd53dd5682f5d3`。
 
 v2 相对首版的 4 项变更：① 修书籍闪退（静态数据存链接期绝对地址 → 运行期 stub + PC 相对）② 书页去伪影/不丢字 ③ A/C 组 `gh=45/fs=36`、图集 4096×2048（书籍字号与对话一致）④ 主机文本缩放 `0.8 → 0.90`（实测上限 `>0.92` 裁掉对话第 6 项、`>0.95` 顶出书页纸面）。
 
@@ -685,6 +688,22 @@ v2 相对首版的 4 项变更：① 修书籍闪退（静态数据存链接期�
 | --- | --- |
 | <img src="images/sponsor-wx.png" alt="微信支付收款码" width="260" /> | <img src="images/sponsor-alipay.jpg" alt="支付宝收款码" width="260" /> |
 
+### 下载：Gothic 2 汉化 MOD（2026-10-28 v2 · 尝鲜版）
+
+> ⚠️ **G2 目前仍有在部分位置卡死的可能，适合尝鲜，不建议作为主力通关版本。** 建议勤备份存档；如遇到卡死，欢迎在 issue 里附上具体位置、机型/系统版本与游戏版本号。
+
+**前提：本体需已安装官方 1.0.3 更新包**（主界面选中游戏按 + → 软件信息，版本应显示 1.0.3）。本包 `exefs/main` 为 1.0.3（AArch64）专用，装在旧版本上会崩溃。
+
+| 包 | 大小 | 校验 |
+| --- | --- | --- |
+| [`gothic2_zh_mod_zh_en_20261028.zip`](https://github.com/007twenty/gothic-switch-zh/releases/download/g2-20261028/gothic2_zh_mod_zh_en_20261028.zip) | 98,450,468 B（93.9 MiB；解压约 386 MB / 11 个游戏文件 + 使用方法.txt） | MD5 `b002973e7ba66e9f4aa4b20564f1ef99`<br>SHA256 `0c3f9b94b48f78a6559c465409ba0f8a33cedace3b700da3abbd53dd5682f5d3` |
+
+- **发布页**：[Releases · g2-20261028](https://github.com/007twenty/gothic-switch-zh/releases/tag/g2-20261028)（含包内 11 文件的逐项 md5）
+- **装法**：解压 → 把整个 `atmosphere` 目录复制到 SD 卡**根目录**（同名目录合并覆盖）→ 启动游戏。语言下拉第 1 项 = 中文（默认），第 2 项 = English；语音恒为英语。不改动游戏本体，删掉 `atmosphere/contents/0100ab001a960000/` 即恢复原样。
+- **MOD 与精简 ROM 二选一**：精简 ROM 路线要求先卸载官方 1.0.3 更新包，与本 MOD 相反；两者不要叠加。
+- **模拟器**：换过 `main` 或字体后先清 Ryujinx 的 shader/PPTC 缓存，否则可能启动即崩。
+- 只含改动文件，不含完整游戏；需要合法的游戏副本。**当前定位为尝鲜版，仍存在位置卡死风险。**
+
 ### 下载：Gothic 1 汉化 MOD（1.0.1 字体定版 · 2026-11-12）
 
 > ⚠️ **前提：主机必须已安装官方 1.0.1 更新**（主界面选中游戏按 + → 软件信息，版本应显示 1.0.1）。本版 `exefs/main` 为 1.0.1 专用，装在 1.0.0 上会黑屏 0 FPS。
@@ -698,7 +717,7 @@ v2 相对首版的 4 项变更：① 修书籍闪退（静态数据存链接期�
 - **装法**：解压 7z → 得到 `G1_中文MOD_1.0.1_字体定版_20261112/atmosphere` → 把整个 `atmosphere` 目录复制到 SD 卡**根目录**（同名目录合并覆盖）→ 启动游戏。不改动游戏本体，删掉即恢复原样。
 - **包里有什么**：共 8 文件 —— `exefs/main`（v20261112.1 字体定版，主机档字距 0.90 → 0.85、掌机档回原生）+ `Textures.vdf` / `Textures_NX.vdf` / `textures_font_cp1252.vdf` / `Patch0.vdf`（中文控制器映射页）+ `SCRIPTS_EN` 的 `GOTHIC.DAT` / `MENU.DAT` / `OU.BIN`；不含 `atmosphere/config/system_settings.ini` 日志开关。
 - **相对旧版**：只换 `exefs/main`（`7F2C5ED2…` → `FA94A043…`），romfs 八件与 v6 逐字节一致；不再附德文槽 `SCRIPTS_DE`。
-- 只含改动文件，不含完整游戏；需要合法的游戏副本。**暂时只放 Gothic 1**，G2 稍后放。
+- 只含改动文件，不含完整游戏；需要合法的游戏副本。Gothic 2 见上方下载（尝鲜版）。
 - ⚠️ 本仓库与 Release 现为公开状态；下载与转发前请先读第 14 节关于公开分发的说明。
 
 写到这里其实就一句话：这两件事是同一件事 —— **把没人愿意收拾的乱账收拾干净**。游戏里那笔，我用两百多处指令级补丁理清了；人情那笔，交给「礼得清」。
